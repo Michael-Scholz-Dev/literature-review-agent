@@ -1,0 +1,48 @@
+# Security Configuration for Literature Review Agent
+# This file documents security settings and best practices
+
+[security]
+# Repository allowlist - only these repos can be accessed
+allowed_github_owner = "Michael-Scholz-Dev"
+allowed_github_repo = "research"
+
+# Path restrictions
+allowed_input_path = "literaturesearch"
+allowed_output_path = "literaturesearch"
+allowed_file_extensions = [".csv", ".pdf", ".tex"]
+
+# Resource limits
+max_file_size_bytes = 10485760  # 10 MB
+max_csv_files = 50
+max_pdf_pages = 100
+max_pdf_text_length = 50000
+max_latex_content_length = 500000
+
+# Rate limiting
+rate_limit_calls = 30
+rate_limit_window_seconds = 60
+
+# Session timeouts (seconds)
+session_idle_timeout = 3600      # 1 hour
+session_lifetime_limit = 14400   # 4 hours
+sandbox_release_after_idle = 3600
+
+# Audit logging
+audit_log_enabled = true
+audit_log_level = "INFO"
+
+[security.headers]
+# Security headers for API responses
+content_security_policy = "default-src 'self'"
+x_content_type_options = "nosniff"
+x_frame_options = "DENY"
+x_xss_protection = "1; mode=block"
+
+[security.validation]
+# Input validation rules
+validate_file_paths = true
+validate_filenames = true
+sanitize_latex_content = true
+check_latex_braces = true
+max_filename_length = 255
+allowed_filename_pattern = "^[a-zA-Z0-9._-]+$"
