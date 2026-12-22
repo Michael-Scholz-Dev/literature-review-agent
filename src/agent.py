@@ -110,6 +110,7 @@ to generate and commit the literature review."""
 # Create the agent with security-conscious configuration
 agent = agents.Agent(
     model="mistral-large-4",
+    name="literature-review-agent",
     instructions=INSTRUCTIONS,
     tools=[
         list_csv_files,
