@@ -1,31 +1,31 @@
-# Hardened Dockerfile for Literature Review Agent
-FROM python:3.12-slim
+# Written by `agents deploy`. Hardened version with security controls.
+FROM ghcr.io/astral-sh/uv:0.11-debian-slim
 
-RUN groupadd -r agent && useradd -r -g agent -d /app -s /sbin/nologin agent
+# The agent checks the TLS certificates of Mistral's servers against the system CA certificates, which
+# the base image does not ship.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+# uv installs the Python version the project asks for, so the image needs none of its own.
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON_INSTALL_DIR=/opt/python \
+    PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
+COPY . .
+RUN uv sync --frozen --no-dev \
+ && useradd --create-home --shell /usr/sbin/nologin agent \
+ && chown -R agent:agent /app
 
-# Install dependencies directly
-RUN pip install --no-cache-dir \
-    "mistralai-agents[cloud]>=1.2.1,<1.3" \
-    pypdf \
-    pandas \
-    pygithub \
-    python-dotenv \
-    aiohttp
-
-COPY --chown=agent:agent src/ ./src/
-COPY --chown=agent:agent main.py ./
-
+# The worker does not need root.
 USER agent
 
-ENV PYTHONUNBUFFERED=1
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV LOG_LEVEL=INFO
-ENV DEBUG=false
+# Security: Resource limits and timeouts
+ENV AGENTS_SDK_SANDBOX_RELEASE_AFTER_IDLE_SECONDS=3600 \
+    AGENTS_SDK_IDLE_TIMEOUT_SECONDS=3600 \
+    AGENTS_SDK_LIFETIME_LIMIT_SECONDS=14400 \
+    LOG_LEVEL=INFO \
+    DEBUG=false
 
-ENV AGENTS_SDK_SANDBOX_RELEASE_AFTER_IDLE_SECONDS=3600
-ENV AGENTS_SDK_IDLE_TIMEOUT_SECONDS=3600
-ENV AGENTS_SDK_LIFETIME_LIMIT_SECONDS=14400
-
-CMD ["python", "-m", "src.agent"]
+CMD ["agents", "run-worker"]
